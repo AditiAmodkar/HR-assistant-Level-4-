@@ -1,117 +1,152 @@
-# AZ4C Campus Assignment, Level 4: HR policy assistant
+# AZ4C Campus Assignment, Level 4: HR Policy Assistant
 
-Welcome. This is the level 4 problem in AZ4C's campus drive. It should take **about 15 to 20 hours**, and you have
-**4 days** to submit it. You only need free tools: Python 3.10 or newer, Git and a GitHub account. A free local
-model (Ollama) is optional.
+## Project Overview
 
-Level 4 is hard on purpose. **An unfinished solution with clear reasoning can score more than a finished level 1.**
-If you run out of time, stop, and write down what works, what doesn't, and what you would do next.
+The HR Policy Assistant is a Python-based question-answering application that retrieves information from an employee handbook.
 
-> **Keep the `assistant` folder and its function names as they are.** Our hidden tests run your code through
-> them, so a renamed or moved folder can't be graded. Add your own files and modules around them. We grade
-> one problem: if you started another level first, delete that level's folder before you hand in.
+The application is designed to answer employee questions using only the information available in the handbook. It returns the relevant answer along with its section number so that users can verify the information.
 
-## The business problem
+If the handbook does not contain the requested information, the assistant returns:
 
-Tarangini Softworks (a made-up company) has 1,200 employees and a long employee handbook: 25 chapters, over 100
-numbered sections, tables and appendices. Every day HR answers
-the same questions: "How many leaves do I have?", "Can I work from home on Friday?", "What is the hotel limit in
-Pune?". The answers are all in the handbook, but nobody reads it.
+`The handbook does not cover this. Please ask HR.`
 
-HR wants an assistant that:
+This implementation uses custom keyword-based information retrieval and rule-based question-answering logic. It does not use an LLM or a separately trained machine-learning model at runtime.
 
-1. answers **only from the handbook**, never from general knowledge;
-2. says **which section** the answer comes from (for example "4.2 Earned leave"), so people can check it;
-3. replies **"Please ask HR"** when the handbook doesn't cover the question, instead of guessing.
+## Features
 
-A wrong answer here is worse than no answer: an employee who is told the wrong notice period can lose money.
+- Retrieves relevant information from the HR handbook.
+- Uses keyword matching and synonyms to handle differently phrased questions.
+- Preserves handbook section numbers and titles.
+- Uses relevance scoring to identify suitable answers.
+- Returns a fallback response for unsupported questions.
+- Excludes superseded Appendix A content.
+- Includes custom test cases to evaluate answer correctness and fallback behaviour.
 
-## Get started
+## Technologies Used
+
+- Python 3.10+
+- Regular Expressions
+- Pytest
+- Git and GitHub
+
+## Project Structure
+
+```text
+HR-assistant-Level-4-/
+│
+├── assistant/
+│   ├── __init__.py
+│   ├── qa.py
+│   └── llm.py
+│
+├── data/
+│   └── generate.py
+│
+├── tests/
+│   ├── test_extra.py
+│   ├── test_hidden_simulation.py
+│   └── test_sample.py
+│
+├── README.md
+├── RESEARCH.md
+├── requirements.txt
+├── conftest.py
+└── .gitignore
+```
+
+## 1. How to Run the Assistant
+
+### Requirements
+
+- Python 3.10 or newer
+- Git
+- A GitHub account
+
+### Clone the repository
 
 ```bash
-python data/generate.py --me your.email@example.com   # use the email your invitation was sent to
+git clone https://github.com/AditiAmodkar/HR-assistant-Level-4-.git
+```
+
+### Open the project directory
+
+```bash
+cd HR-assistant-Level-4-
+```
+
+### Install dependencies
+
+```bash
 pip install -r requirements.txt
-python -m pytest            # the sample tests: they fail until you write your code
 ```
 
-`generate.py` makes **your own** `data/handbook.md` and `data/sample_qa.json`. Every student's handbook has
-different numbers, so please use the email your invitation was sent to.
+### Generate the handbook data
 
-Read the handbook before you write code. Look for the tricky parts: an old policy replaced by a new one, exceptions,
-tables, sections that look alike, worked examples.
+Use the email address provided in your assignment invitation:
 
-## Step 1: research first (RESEARCH.md)
-
-Before you build, find out how this is usually done, and fill in `RESEARCH.md` (one page). Compare at least:
-
-- **Chunking:** how to split a long document (by heading, by fixed size, with overlap...). What goes wrong with each?
-- **Retrieval:** keyword search (for example BM25), vector search (embeddings), and hybrid (both). Which fits a
-  handbook full of numbers and section names?
-- **Stopping made-up answers:** how does your assistant know when the handbook doesn't answer the question?
-- **Your test set:** write **at least 20 questions** with the right answer and section (include some the handbook
-  does not cover, and some phrased differently from the handbook). Report your own accuracy on them.
-
-## Step 2: build the assistant
-
-Write `answer(question)` in `assistant/qa.py`. Its docstring is the contract:
-
-```python
-answer("How many earned leaves do I get?")
-# {"answer": "You get 18 days of earned leave a year.", "section": "4.2 Earned leave"}
-
-answer("Does the company pay for my gym?")
-# {"answer": "The handbook does not cover this. Please ask HR.", "section": None}
+```bash
+python data/generate.py --me YOUR_EMAIL
 ```
 
-You choose the method. Some options:
+Replace `YOUR_EMAIL` with your assigned email address.
 
-- **No model:** keyword retrieval plus rules to pull out the right sentence. Free, fast, and you can explain every
-  answer.
-- **With a model:** retrieve the right sections, then ask a model to answer from them only. `assistant/llm.py` calls
-  any OpenAI-compatible endpoint (Ollama on your laptop is free; Azure for Students also works). Read its docstring.
+### Run the assistant
 
-You may use any library (list it in `requirements.txt`). Two rules:
+Example:
 
-- Always read the handbook with `load_handbook()`: we test on a handbook you have not seen (same sections, different
-  numbers), so answers typed into your code will be wrong.
-- We test with **our own model settings** (`LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`), so don't hard-code yours, and
-  never commit an API key.
+```bash
+python -c "from assistant.qa import answer; print(answer('How many casual leave days are allowed?'))"
+```
 
-## Deliverables
+Other example questions:
 
-1. A **public GitHub repository** with your code, your own tests in `tests/`, and this README with your notes below.
-2. `RESEARCH.md`, filled in.
-3. A **video of at most 5 minutes** (screen and voice): run your assistant on a few questions, including one it
-   should refuse, and explain one design choice in your own words. Upload it unlisted to YouTube, Loom or Google
-   Drive.
+- How many casual leave days are allowed?
+- What is the earned leave entitlement?
+- What is the work from home policy?
+- Does the company provide free international holidays?
 
-## How we score (100 points, plus a level 4 bonus of 15)
+### Run the tests
 
-| Part | Points |
-| --- | --- |
-| Hidden tests: 30 questions on a handbook you haven't seen (right fact, right section, "ask HR" when it isn't there) | 50 |
-| RESEARCH.md: what you compared, what you chose and why, your accuracy on your own test set | 15 |
-| Video | 15 |
-| Code quality | 10 |
-| Your own tests | 5 |
-| README notes and an honest AI-use note | 5 |
+To execute the complete test suite:
 
-In the hidden tests, **a made-up answer to a question the handbook doesn't cover costs you points**; "Please ask HR"
-does not. Some questions are phrased differently from the handbook, some have two parts, and some try to trick the
-assistant.
+```bash
+python -m pytest -v
+```
 
-## Rules
+To run the additional test cases:
 
-- Your own work. AI tools (ChatGPT, Copilot, others) are allowed: say how you used them in your notes. Be honest: it
-  counts, and you must be able to explain your code in the video.
-- Don't edit the generated data files. Don't commit API keys.
+```bash
+python -m pytest tests/test_extra.py -v
+```
 
-## Submit
+## 2. What Was Difficult and How I Solved It
 
-Push your work to a public GitHub repository, then use the submit link in your invitation email to send us the
-repository link and the video link before the deadline.
+One of the main challenges was retrieving the correct policy information from a long handbook containing numbered sections, tables, and similar topics.
 
-## Your notes
+To solve this, I implemented section-based handbook splitting. The `split_handbook()` function identifies numbered headings and stores each section's number, title, and content separately.
 
-_Replace this with: how to run your assistant, what was hard and how you solved it, what you would improve with more
-time, and how you used AI tools._
+Another challenge was handling questions that were phrased differently from the handbook. I addressed this by implementing keyword matching, synonym handling, section rules, and relevance scoring.
+
+I also needed to prevent the assistant from returning unsupported answers. For this, I implemented fallback conditions that return a predefined response when the retrieved content does not meet the required matching conditions.
+
+The handbook also contained superseded information in Appendix A. I handled this by stopping handbook processing when Appendix A begins.
+
+## 3. What I Would Improve With More Time
+
+With more development time, I would like to:
+
+- Improve retrieval accuracy for complex and two-part questions.
+- Improve handling of ambiguous questions and similar policy sections.
+- Expand the test set with more differently phrased and unsupported questions.
+- Add a simple user interface so employees can ask questions without using the terminal.
+- Explore an optional retrieval-augmented LLM approach while ensuring that answers remain grounded in the handbook.
+
+## 4. AI Tools Usage Note
+
+ChatGPT was used as a learning and development support tool during this assignment.
+
+It helped me understand the assignment requirements, explore document chunking and retrieval approaches, clarify Python concepts, troubleshoot implementation errors, and improve project documentation.
+
+I reviewed and tested the implementation during development and used it to understand the code.
+
+The final application does not call ChatGPT, an LLM, or an external AI API at runtime. Its question-answering functionality is implemented using Python-based keyword matching, information retrieval, and rule-based logic.
