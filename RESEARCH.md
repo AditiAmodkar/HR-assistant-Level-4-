@@ -1,78 +1,99 @@
-# Research note – HR Policy Assistant
+# Research Note – HR Policy Assistant
 
-## 1. Chunking: how I split the handbook
+## 1. Chunking: How I Split the Handbook
 
-| Option             | How it works | Good for | Problem I may face |
-|---                 |---           |---       |---                 |
+I compared different ways of dividing the employee handbook so that the assistant could find relevant information without losing important policy details.
 
-| By section heading | Splits the handbook using numbered section headings. | Preserves policy context and section numbers. | Long sections may contain multiple topics. |
+| Option | How it works | Good for | Problem I found |
+|---|---|---|---|
+| By section heading | Splits the handbook using numbered headings. | Keeps policy information and section numbers together. | Some sections contain multiple topics. |
 
-| Fixed size (N words) with overlap | Divides the text into fixed-length chunks with some repeated text between chunks. | Handles large documents and maintains some context across chunks. | May separate policy values from their headings or table information. |
+| Fixed size (N words) with overlap | Divides the handbook into fixed-length chunks with some repeated content. | Handles large documents and maintains some surrounding context. | Can separate policy values from their headings or tables. |
 
-| Sentence and table-row extraction | Extracts individual sentences and table rows while retaining section information and table headers where possible. | Finding specific policy facts, numbers and allowances. | Individual sentences or rows may lose surrounding context. |
+| Sentence and table-row extraction | Extracts individual sentences and table rows while retaining section numbers and table headers. | Finding specific facts, numbers and policy information. | Individual sentences or rows may lose some surrounding context. |
 
-**I plan to choose:** Section-based splitting with sentence and table-row extraction.
+**I chose:** Section-based splitting with sentence and table-row extraction.
 
-**Because:** The handbook contains numbered sections and policy tables. This approach should preserve section numbers and make individual policy facts easier to retrieve.
+**Because:** The handbook contains numbered sections and tables. This approach helps retain the original policy context while making individual facts easier to find.
 
-## 2. Retrieval: how I find the right section
+## 2. Retrieval: How I Find the Right Section
 
-| Option | How it works | Good for | Problem I may face |
-| --- | --- | --- | --- |
-| Keyword retrieval | Matches important words in the question with words in handbook content. | Exact policy terms and numerical information. | Different wording may reduce matching accuracy. |
+I considered different retrieval methods to find the most relevant handbook content for a user's question.
 
-| Vector search (embeddings) | Converts text into numerical representations and finds semantically similar content. | Questions phrased differently from the handbook. | Requires an embedding model and additional setup. |
+| Option | How it works | Good for | Problem I found |
+|---|---|---|---|
+| Keyword (BM25) | Finds relevant content by matching important question words with handbook text and ranking the matches. | Exact policy terms and keyword-based questions. | Different wording may reduce matching accuracy. |
 
-| Hybrid | Combines keyword matching and vector-based retrieval. | Uses both exact terms and semantic similarity. | More complex to implement and maintain. |
+| Vector search (embeddings) | Converts text into numerical representations and compares their meaning. | Questions asked using different words from the handbook. | Requires an embedding model and additional setup. |
 
-**I plan to choose:** Keyword-based retrieval with synonym handling and section-based matching.
+| Hybrid | Combines keyword matching and vector search. | Questions requiring both keyword and meaning-based matching. | More complex to implement and maintain. |
 
-**Because:** It should be easier to implement, understand and test locally without requiring an external model or API.
+**I chose:** Custom keyword-based retrieval with synonym handling, section-based matching and weighted scoring.
 
-## 3. Stopping made-up answers
+**Because:** It was easier to implement and understand using Python. It also allowed me to build and test the assistant locally without depending on an external model or API.
 
-## 3. Stopping made-up answers
+## 3. Stopping Made-up Answers
 
-I have implemented checks to reduce unsupported or incorrect answers in the HR Policy Assistant. The assistant uses the handbook as its source of information and avoids generating policy details that are not supported by the available content.
+I wanted the assistant to answer only when it could find sufficient information in the current handbook instead of making up policy details.
 
-The following checks have been implemented:
+I implemented the following checks:
 
 - **Unsupported question detection:** Identifies certain topics that are not covered by the handbook.
-- **Section-based matching:** Helps connect HR questions to their relevant handbook sections.
-- **Keyword scoring:** Evaluates how closely the retrieved content matches the question.
-- **Minimum confidence threshold:** Prevents weak matches from being treated as reliable answers.
+- **Section matching:** Uses section headings and topic-based rules to find relevant policy sections.
+- **Keyword scoring:** Checks how closely the handbook content matches the question.
+- **Minimum confidence threshold:** Rejects matches that do not meet the required score.
 - **Ambiguity handling:** Avoids selecting an answer when multiple results have very similar scores.
-- **Source-based answers:** Returns information from the handbook along with its relevant section number.
+- **Source-based answers:** Returns information from the handbook with its relevant section number.
+- **Superseded content handling:** The handbook processing stops before Appendix A, which is marked as superseded, so that content is not used as a current policy source.
 
-When sufficient supporting information is not found, the assistant returns a fallback response instead of guessing.
+If the assistant cannot find sufficient supporting information, it returns:
 
-These checks improve answer reliability. However, handling every possible misleading question, multi-part question and superseded policy remains an area for further testing and improvement.
+"The handbook does not cover this. Please ask HR."
 
-## 4. My test set and my accuracy
+These checks reduce unsupported answers. However, more testing is needed for complex trick questions, multi-part questions and questions involving outdated or conflicting policies.
 
-My test set will be created in `tests/test_extra.py`.
+## 4. My Test Set and My Accuracy
 
-I plan to include at least 20 questions covering:
-- Questions directly answered by the handbook.
-- Questions phrased differently from the handbook.
-- Questions not covered by the handbook.
-- Questions containing two parts.
-- Questions with misleading assumptions.
+My additional test set is in `tests/test_extra.py`. I used it to check whether the assistant returns the correct facts, section numbers and fallback responses.
+
+The test set contains 30 questions: 23 supported questions and 7 questions that are not covered by the handbook.
 
 | Measure | Result |
-| ---     | ---    |
-| Questions in my test set | done |
-| Right fact | done |
-| Right section | done |
-| Not covered: said "ask HR" | done |
-| Covered, but said "ask HR" by mistake | not needed|
+|---|---|
+| Questions in my test set | 30 |
+| Right fact | 23 / 23 |
+| Right section | 23 / 23 |
+| Not covered: said "ask HR" | 7 / 7 |
+| Covered, but said "ask HR" by mistake | 0 |
 
-**The questions it gets wrong, and why:** To be filled in after running the tests.
+**Test command:** `python -m pytest tests\test_extra.py -v`
+
+**Result:** 30 tests passed.
+
+These results are from my own additional test set, not the assignment's hidden evaluation tests.
+
+**The questions it gets wrong, and why:** All 30 additional test cases passed, so there were no incorrect answers in this test run. However, the test set cannot cover every possible question or wording.
 
 **What I would try next:**
+- Add more questions phrased differently from the handbook.
+- Test questions containing two or more parts.
 - Improve keyword matching and synonym handling.
-- Test two-part and misleading questions.
-- Improve detection of outdated or conflicting policies.
-- Experiment with vector and hybrid retrieval if keyword matching is insufficient.
-- Improve fallback handling to avoid unsupported answers.
-- implement ASSITANT
+- Test misleading questions and assumptions.
+- Improve handling of outdated or conflicting policies.
+- Explore vector or hybrid retrieval if keyword-based retrieval is insufficient.
+
+## 5. Learning Resources and References
+
+I referred to technical documentation and research related to document processing, information retrieval and testing.
+
+1. Python Documentation – https://docs.python.org/3/
+2. Pytest Documentation – https://docs.pytest.org/
+3. Lewis et al. (2020), *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*.
+
+## 6. AI Tools Used
+
+I used ChatGPT as an assistance tool to understand the assignment, explore implementation approaches, understand Python concepts, troubleshoot errors and improve documentation. I reviewed the suggestions and tested the implementation myself.
+
+The final application does not use ChatGPT, an external Large Language Model (LLM), or an AI API at runtime. Its answers are generated using my Python-based handbook processing, keyword matching, scoring, section selection and fallback logic.
+
+I take responsibility for the final implementation and can explain the working, design choices, test results and limitations of the project.
